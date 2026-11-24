@@ -7,6 +7,7 @@
 
 use PHPUnit\Framework\TestCase;
 use PrestaShop\Module\AutoUpgrade\Parameters\BackupConfiguration;
+use PrestaShop\Module\AutoUpgrade\Parameters\UpdateConfiguration;
 use PrestaShop\Module\AutoUpgrade\Parameters\UpgradeFileNames;
 use PrestaShop\Module\AutoUpgrade\UpgradeContainer;
 
@@ -42,6 +43,7 @@ class FilesystemAdapterTest extends TestCase
     {
         parent::tearDown();
         $this->container->getFileStorage()->clean(UpgradeFileNames::BACKUP_CONFIG_FILENAME);
+        $this->container->getFileStorage()->clean(UpgradeFileNames::UPDATE_CONFIG_FILENAME);
     }
 
     public function testListFilesInDirForUpgrade()
@@ -49,6 +51,35 @@ class FilesystemAdapterTest extends TestCase
         $expected = $this->loadFixtureAndAddPrefixToFilePaths(
             __DIR__ . '/../../fixtures/listOfFiles-upgrade.json',
             self::$pathToFakeRelease
+        );
+
+        $actual = $this->container->getFilesystemAdapter()->listFilesInDir(
+            self::$pathToFakeRelease,
+            'upgrade',
+            true
+        );
+        // TODO: Should try using assertEqualsCanonicalizing after upgrade of PHPUnit
+        $this->assertEquals([], array_diff($expected, $actual), "There are more files in the expected array than in the actual list: \n" . implode("\n", array_diff($expected, $actual)));
+        $this->assertEquals([], array_diff($actual, $expected), "There are more files in the actual array than in the expected list: \n" . implode("\n", array_diff($actual, $expected)));
+    }
+
+    public function testListFilesInDirForUpgradeWithoutModules()
+    {
+        $configurationStorage = $this->container->getConfigurationStorage();
+        $configuration = $this->container->getUpdateConfiguration();
+        $configuration->merge([UpdateConfiguration::SKIP_MODULES_STEP => true]);
+        $configurationStorage->save($configuration);
+
+        // Same list as a regular upgrade, without anything in the modules folder
+        $expected = array_filter(
+            $this->loadFixtureAndAddPrefixToFilePaths(
+                __DIR__ . '/../../fixtures/listOfFiles-upgrade.json',
+                self::$pathToFakeRelease
+            ),
+            function ($path) {
+                return $path !== self::$pathToFakeRelease . '/modules'
+                    && strpos($path, self::$pathToFakeRelease . '/modules/') !== 0;
+            }
         );
 
         $actual = $this->container->getFilesystemAdapter()->listFilesInDir(

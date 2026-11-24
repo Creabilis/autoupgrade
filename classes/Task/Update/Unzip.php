@@ -111,11 +111,12 @@ class Unzip extends AbstractTask
 
         if ($this->container->getUpdateConfiguration()->shouldSkipModulesStep()) {
             $this->next = TaskName::TASK_UPDATE_FILES;
-            $this->logger->info($this->translator->trans('Modules step is skipped: modules will not be checked, uninstalled nor updated.'));
+            $this->logger->warning($this->translator->trans('Modules step is skipped: modules will not be checked, uninstalled nor updated.'));
+            $this->logger->info($this->translator->trans('File extraction complete. Now updating files...'));
         } else {
             $this->next = TaskName::TASK_DOWNLOAD_MODULES;
+            $this->logger->info($this->translator->trans('File extraction complete. Now checking modules for updates...'));
         }
-        $this->logger->info($this->translator->trans('File extraction complete. Now updating files...'));
 
         $this->container->getFileSystem()->remove($newZip);
 
